@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Quarter {
+  id        String   @id @default(cuid())
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  tasks     Task[]
+  
+  @@index([startDate, endDate])
+}
+
+model Task {
+  id                   String    @id @default(cuid())
+  title                String
+  description          String?
+  startDate            DateTime
+  endDate              DateTime
+  status               String    @default("not_started")
+  progress             Int       @default(0)
+  actualCompletionDate DateTime?
+  quarterId            String?
+  parentTaskId         String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  
+  quarter              Quarter?        @relation(fields: [quarterId], references: [id], onDelete: SetNull)
+  parentTask           Task?           @relation("TaskSubtasks", fields: [parentTaskId], references: [id], onDelete: Cascade)
+  subtasks             Task[]          @relation("TaskSubtasks")
+  overdueReasons       OverdueReason[]
+  
+  @@index([quarterId])
+  @@index([parentTaskId])
+  @@index([startDate, endDate])
+  @@index([status])
+}
+
+model OverdueReason {
+  id        String   @id @default(cuid())
+  taskId    String
+  reason    String
+  category  String
+  createdAt DateTime @default(now())
+  
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  
+  @@index([taskId])
+  @@index([createdAt])
+}
